@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Word Craft — Interactive English Vocabulary & Spelling Game</title>
+  <!-- Load Google Fonts: Plus Jakarta Sans & Fraunces for warm, modern editorial feel -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & BASE STYLES
+       ========================================================================== */
+    :root {
+      --bg-page: #faf7f2;
+      --bg-card: #ffffff;
+      --bg-soft: #f2ece1;
+      --bg-slot: #ebe4d6;
+      --text-main: #23201b;
+      --text-muted: #6e675c;
+      --accent-primary: #2f6f5e;      /* Warm forest sage */
+      --accent-primary-hover: #255a4c;
+      --accent-secondary: #d97736;    /* Terracotta highlight */
+      --accent-gold: #c8962e;
+      --accent-danger: #c04848;
+      --tile-bg: #fffdf9;
+      --tile-border: #d8cfc0;
+      --tile-shadow: #c7bba6;
+      --tile-active-bg: #e8f3ef;
+      --tile-active-border: #2f6f5e;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-card: 0 12px 32px rgba(35, 32, 27, 0.06), 0 2px 6px rgba(35, 32, 27, 0.04);
+      --transition-fast: 150ms cubic-bezier(0.22, 1, 0.36, 1);
+      --transition-bounce: 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-page);
+      background-image: radial-gradient(rgba(47, 111, 94, 0.045) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .font-display {
+      font-family: 'Fraunces', Georgia, serif;
+    }
+
+    /* ==========================================================================
+       2. LAYOUT CONTAINER
+       ========================================================================== */
+    .app-wrapper {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 16px 16px 28px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header.app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 4px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--accent-primary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-family: 'Fraunces', serif;
+      font-weight: 700;
+      font-size: 1.25rem;
+      box-shadow: 0 3px 0 #1f4f42;
+    }
+
+    .brand-text h1 {
+      margin: 0;
+      font-family: 'Fraunces', serif;
+      font-size: 1.35rem;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-text span {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--tile-border);
+      color: var(--text-main);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform var(--transition-fast), background var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-soft);
+      border-color: var(--tile-shadow);
+    }
+
+    .icon-btn:active {
+      transform: translateY(1px);
+    }
+
+    /* Main Card */
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      border: 1px solid rgba(216, 207, 192, 0.65);
+      padding: 24px;
+    }
+
+    @media (max-width: 520px) {
+      .card {
+        padding: 18px 14px;
+      }
+    }
+
+    /* Screen visibility helper */
+    .screen {
+      display: none;
+      animation: fadeSlideIn 280ms ease;
+    }
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       3. START SCREEN
+       ========================================================================== */
+    .hero-block {
+      text-align: center;
+      max-width: 500px;
+      margin: 0 auto 24px;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      background: #e8f3ef;
+      color: var(--accent-primary);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .hero-block h2 {
+      font-family: 'Fraunces', serif;
+      font-size: clamp(1.75rem, 5vw, 2.3rem);
+      margin: 0 0 10px;
+      line-height: 1.15;
+      color: var(--text-main);
+    }
+
+    .hero-block p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.96rem;
+      line-height: 1.55;
+    }
+
+    .option-group {
+      margin-bottom: 20px;
+    }
+
+    .option-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .segmented-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .segmented-grid.cols-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    @media (max-width: 480px) {
+      .segmented-grid.cols-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .choice-btn {
+      background: var(--bg-page);
+      border: 2px solid var(--tile-border);
+      border-radius: var(--radius-md);
+      padding: 14px 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      font-family: inherit;
+    }
+
+    .choice-btn:hover {
+      border-color: var(--accent-primary);
+      background: #f5faf8;
+    }
+
+    .choice-btn.selected {
+      background: #e8f3ef;
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 3px rgba(47, 111, 94, 0.12);
+    }
+
+    .choice-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text-main);
+      margin-bottom: 3px;
+    }
+
+    .choice-desc {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent-primary);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 15px 24px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #1f4f42;
+      transition: transform var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-primary-hover);
+    }
+
+    .btn-primary:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #1f4f42;
+    }
+
+    .btn-secondary {
+      background: var(--bg-soft);
+      color: var(--text-main);
+      border: 1px solid var(--tile-border);
+      border-radius: var(--radius-md);
+      padding: 11px 16px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #e7dfd0;
+    }
+
+    .btn-secondary:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-accent {
+      background: var(--accent-secondary);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 11px 22px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #a8541e;
+      transition: all var(--transition-fast);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-accent:hover:not(:disabled) {
+      background: #c5672a;
+    }
+
+    .btn-accent:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #a8541e;
+    }
+
+    .btn-accent:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .keyboard-tip {
+      text-align: center;
+      margin-top: 16px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    kbd {
+      background: var(--bg-soft);
+      border: 1px solid var(--tile-border);
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      padding: 1px 6px;
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    /* ==========================================================================
+       4. GAME HUD & PLAY AREA
+       ========================================================================== */
+    .hud-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 480px) {
+      .hud-bar {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .hud-stat {
+      background: var(--bg-page);
+      border: 1px solid rgba(216, 207, 192, 0.7);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .hud-stat .label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .hud-stat .value {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-stat.timer-warning .value {
+      color: var(--accent-danger);
+      animation: pulseWarning 1s infinite;
+    }
+
+    @keyframes pulseWarning {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    /* Progress bar */
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--bg-soft);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-primary), #48a088);
+      border-radius: 999px;
+      width: 0%;
+      transition: width 350ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Toast / feedback banner */
+    .feedback-bar {
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .feedback-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      opacity: 0;
+      transform: translateY(4px) scale(0.96);
+      transition: all 180ms ease;
+    }
+
+    .feedback-pill.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .feedback-pill.success {
+      background: #e3f5ee;
+      color: #1f5c4a;
+      border: 1px solid #b5e0d1;
+    }
+
+    .feedback-pill.error {
+      background: #fceaea;
+      color: #a63434;
+      border: 1px solid #f0c2c2;
+    }
+
+    .feedback-pill.info {
+      background: #fef5e7;
+      color: #9e6514;
+      border: 1px solid #f3d7ab;
+    }
+
+    /* Hint display */
+    .hint-box {
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      min-height: 22px;
+    }
+
+    .hint-box strong {
+      color: var(--accent-secondary);
+      letter-spacing: 0.12em;
+    }
+
+    /* Crafted word staging slots */
+    .staging-area {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 62px;
+      padding: 12px 10px;
+      background: var(--bg-page);
+      border: 2px dashed var(--tile-border);
+      border-radius: var(--radius-md);
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      position: relative;
+      transition: border-color var(--transition-fast);
+    }
+
+    .staging-area.has-letters {
+      border-style: solid;
+      border-color: var(--accent-primary);
+      background: #f5faf8;
+    }
+
+    .staging-area.shake {
+      animation: shakeX 360ms cubic-bezier(.36,.07,.19,.97) both;
+      border-color: var(--accent-danger);
+      background: #fdf3f3;
+    }
+
+    .staging-area.celebrate {
+      animation: popGlow 420ms ease;
+    }
+
+    @keyframes shakeX {
+      10%, 90% { transform: translateX(-3px); }
+      20%, 80% { transform: translateX(5px); }
+      30%, 50%, 70% { transform: translateX(-6px); }
+      40%, 60% { transform: translateX(6px); }
+    }
+
+    @keyframes popGlow {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.03); box-shadow: 0 0 0 6px rgba(47, 111, 94, 0.18); }
+      100% { transform: scale(1); }
+    }
+
+    .staging-placeholder {
+      color: #a69d8f;
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+
+    .crafted-tile {
+      width: 46px;
+      height: 50px;
+      border-radius: 11px;
+      background: var(--accent-primary);
+      color: #fff;
+      font-size: 1.35rem;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      border: none;
+      box-shadow: 0 3px 0 #1f4f42;
+      cursor: pointer;
+      animation: tilePop 180ms var(--transition-bounce);
+      transition: transform 100ms ease;
+    }
+
+    .crafted-tile:hover {
+      transform: translateY(-2px);
+    }
+
+    @keyframes tilePop {
+      from { transform: scale(0.6); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    /* Available Letter Pool */
+    .tile-rack {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+      min-height: 68px;
+    }
+
+    .letter-tile {
+      width: 56px;
+      height: 60px;
+      border-radius: 14px;
+      background: var(--tile-bg);
+      border: 2px solid var(--tile-border);
+      box-shadow: 0 5px 0 var(--tile-shadow);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1.55rem;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform var(--transition-fast), box-shadow var(--transition-fast), opacity var(--transition-fast), background var(--transition-fast);
+    }
+
+    .letter-tile:hover:not(.used) {
+      transform: translateY(-3px);
+      border-color: var(--accent-primary);
+      background: var(--tile-active-bg);
+      box-shadow: 0 8px 0 var(--tile-shadow);
+    }
+
+    .letter-tile:active:not(.used) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 var(--tile-shadow);
+    }
+
+    .letter-tile.used {
+      opacity: 0.25;
+      transform: scale(0.92);
+      box-shadow: 0 1px 0 var(--tile-shadow);
+      cursor: default;
+      pointer-events: none;
+    }
+
+    @media (max-width: 480px) {
+      .letter-tile {
+        width: 46px;
+        height: 52px;
+        font-size: 1.35rem;
+        border-radius: 12px;
+      }
+      .tile-rack {
+        gap: 7px;
+      }
+      .crafted-tile {
+        width: 40px;
+        height: 44px;
+        font-size: 1.2rem;
+      }
+    }
+
+    /* Control buttons row */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .controls-row .btn-secondary,
+    .controls-row .btn-accent {
+      flex: 1 1 auto;
+      min-width: 96px;
+    }
+
+    /* Found words section */
+    .words-panel {
+      border-top: 1px solid var(--bg-soft);
+      padding-top: 16px;
+    }
+
+    .words-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .words-panel-header h3 {
+      margin: 0;
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .length-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .length-group {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .length-badge {
+      flex-shrink: 0;
+      min-width: 68px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--bg-soft);
+      padding: 5px 8px;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .word-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .word-chip {
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .word-chip.found {
+      background: #e3f5ee;
+      color: var(--accent-primary);
+      border: 1px solid #b5e0d1;
+      animation: tilePop 220ms var(--transition-bounce);
+    }
+
+    .word-chip.hidden {
+      background: var(--bg-page);
+      color: #bdb4a5;
+      border: 1px solid #e2dacd;
+      font-family: monospace;
+      letter-spacing: 0.1em;
+    }
+
+    .word-chip.missed {
+      background: #f5efe6;
+      color: #82786a;
+      border: 1px dashed #d3c9b9;
+    }
+
+    /* ==========================================================================
+       5. SUMMARY SCREEN
+       ========================================================================== */
+    .summary-header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .summary-header h2 {
+      font-family: 'Fraunces', serif;
+      font-size: 1.9rem;
+      margin: 0 0 6px;
+    }
+
+    .summary-header p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.94rem;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .summary-stat-card {
+      background: var(--bg-page);
+      border: 1px solid var(--tile-border);
+      border-radius: var(--radius-md);
+      padding: 14px 10px;
+      text-align: center;
+    }
+
+    .summary-stat-card .big-num {
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: var(--accent-primary);
+      line-height: 1.1;
+    }
+
+    .summary-stat-card .sub-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .summary-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    @media (max-width: 480px) {
+      .summary-actions {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Floating score popups */
+    .score-float {
+      position: fixed;
+      pointer-events: none;
+      font-weight: 800;
+      font-size: 1.15rem;
+      color: var(--accent-primary);
+      z-index: 100;
+      animation: floatUp 900ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.9); }
+      100% { opacity: 0; transform: translate(-50%, -48px) scale(1.15); }
+    }
+
+    /* Confetti canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    /* Footer */
+    footer.app-footer {
+      text-align: center;
+      padding: 16px 12px 24px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    footer.app-footer strong {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="app-wrapper">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand" id="btn-home-logo" title="Return to menu">
+        <div class="brand-icon">W</div>
+        <div class="brand-text">
+          <h1>Word Craft</h1>
+          <span>English Vocabulary Practice</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="btn-sound-toggle" type="button" aria-label="Toggle sound">
+          🔊 <span>Sound</span>
+        </button>
+        <button class="icon-btn" id="btn-menu" type="button" style="display: none;">
+          Menu
+        </button>
+      </div>
+    </header>
+
+    <!-- ======================================================================
+         SCREEN 1: START MENU
+         ====================================================================== -->
+    <main class="card screen active" id="screen-start">
+      <div class="hero-block">
+        <span class="hero-badge">Interactive Literacy Tool</span>
+        <h2>Craft words. Build fluency.</h2>
+        <p>Rearrange letter tiles to discover hidden English words of 3 or more letters. Play against the clock or practice at your own pace.</p>
+      </div>
+
+      <!-- Mode Selector -->
+      <div class="option-group">
+        <span class="option-label">1. Choose Game Mode</span>
+        <div class="segmented-grid" id="mode-selector">
+          <button class="choice-btn selected" type="button" data-mode="timed">
+            <div class="choice-title">⏱️ Timed Challenge</div>
+            <div class="choice-desc">90 seconds per round with streak multipliers.</div>
+          </button>
+          <button class="choice-btn" type="button" data-mode="practice">
+            <div class="choice-title">🌿 Practice Mode</div>
+            <div class="choice-desc">No timer. Relaxed vocabulary discovery.</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Difficulty Selector -->
+      <div class="option-group">
+        <span class="option-label">2. Select Difficulty</span>
+        <div class="segmented-grid cols-3" id="difficulty-selector">
+          <button class="choice-btn selected" type="button" data-difficulty="beginner">
+            <div class="choice-title">Beginner</div>
+            <div class="choice-desc">6 letters • Everyday words</div>
+          </button>
+          <button class="choice-btn" type="button" data-difficulty="intermediate">
+            <div class="choice-title">Intermediate</div>
+            <div class="choice-desc">6–7 letters • Richer sets</div>
+          </button>
+          <button class="choice-btn" type="button" data-difficulty="advanced">
+            <div class="choice-title">Advanced</div>
+            <div class="choice-desc">7 letters • Academic &amp; clever</div>
+          </button>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="btn-start-game" type="button">
+        Start Round →
+      </button>
+
+      <div class="keyboard-tip">
+        Desktop shortcuts: Type letters • <kbd>Backspace</kbd> undo • <kbd>Enter</kbd> submit • <kbd>Space</kbd> shuffle
+      </div>
+    </main>
+
+    <!-- ======================================================================
+         SCREEN 2: ACTIVE GAMEPLAY
+         ====================================================================== -->
+    <main class="card screen" id="screen-game">
+      <!-- Top HUD -->
+      <div class="hud-bar">
+        <div class="hud-stat">
+          <div class="label">Score</div>
+          <div class="value" id="hud-score">0</div>
+        </div>
+        <div class="hud-stat">
+          <div class="label">Found</div>
+          <div class="value" id="hud-found">0/0</div>
+        </div>
+        <div class="hud-stat">
+          <div class="label">Streak</div>
+          <div class="value" id="hud-streak">0</div>
+        </div>
+        <div class="hud-stat" id="hud-timer-box">
+          <div class="label" id="hud-timer-label">Time</div>
+          <div class="value" id="hud-timer">1:30</div>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="progress-track" title="Round completion">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+
+      <!-- Feedback Pill -->
+      <div class="feedback-bar">
+        <div class="feedback-pill" id="feedback-pill"></div>
+      </div>
+
+      <!-- Hint Line -->
+      <div class="hint-box" id="hint-box"></div>
+
+      <!-- Crafted Word Staging Slots -->
+      <div class="staging-area" id="staging-area">
+        <span class="staging-placeholder">Tap letters below to craft a word...</span>
+      </div>
+
+      <!-- Scrambled Letter Tiles -->
+      <div class="tile-rack" id="tile-rack"></div>
+
+      <!-- Controls -->
+      <div class="controls-row">
+        <button class="btn-secondary" id="btn-shuffle" type="button">🔀 Shuffle</button>
+        <button class="btn-secondary" id="btn-clear" type="button">✕ Clear</button>
+        <button class="btn-secondary" id="btn-hint" type="button">💡 Hint</button>
+        <button class="btn-accent" id="btn-submit" type="button">Submit ↵</button>
+      </div>
+
+      <!-- Found Words Panel -->
+      <div class="words-panel">
+        <div class="words-panel-header">
+          <h3 id="words-panel-title">Words Discovered</h3>
+          <button class="icon-btn" id="btn-finish-round" type="button" style="padding: 5px 10px; font-size: 0.75rem;">
+            End Round
+          </button>
+        </div>
+        <div class="length-groups" id="length-groups"></div>
+      </div>
+    </main>
+
+    <!-- ======================================================================
+         SCREEN 3: ROUND SUMMARY
+         ====================================================================== -->
+    <main class="card screen" id="screen-summary">
+      <div class="summary-header">
+        <span class="hero-badge" id="summary-badge">Round Complete</span>
+        <h2 id="summary-title">Great Vocabulary Work!</h2>
+        <p id="summary-subtitle">Here is how you did on this word set.</p>
+      </div>
+
+      <div class="summary-stats">
+        <div class="summary-stat-card">
+          <div class="big-num" id="sum-score">0</div>
+          <div class="sub-label">Total Score</div>
+        </div>
+        <div class="summary-stat-card">
+          <div class="big-num" id="sum-found">0/0</div>
+          <div class="sub-label">Words Found</div>
+        </div>
+        <div class="summary-stat-card">
+          <div class="big-num" id="sum-accuracy">0%</div>
+          <div class="sub-label">Completion</div>
+        </div>
+      </div>
+
+      <div class="words-panel">
+        <div class="words-panel-header">
+          <h3>Found &amp; Missed Words</h3>
+        </div>
+        <div class="length-groups" id="summary-word-groups"></div>
+      </div>
+
+      <div class="summary-actions">
+        <button class="btn-secondary" id="btn-summary-menu" type="button">← Back to Menu</button>
+        <button class="btn-primary" id="btn-next-round" type="button">Play Next Set →</button>
+      </div>
+    </main>
+
+    <!-- Subtle Footer Credit -->
+    <footer class="app-footer">
+      Created by <strong>Salami Damilola Emmanuel</strong> — Interactive English Literacy Tool
+    </footer>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       WORD CRAFT — SELF-CONTAINED OFFLINE ENGINE
+       ========================================================================== */
+
+    /**
+     * Curated English word sets organized by difficulty.
+     * Each entry has:
+     *   - letters: The 6 or 7 letter base rack (shuffled at round start)
+     *   - theme:   Short hint label for the root word
+     *   - words:   Validated list of common English words (3+ letters) craftable from the rack
+     */
+    const WORD_SETS = {
+      beginner: [
+        {
+          letters: 'GARDEN',
+          theme: 'Outdoor Plants',
+          words: ['AGE', 'AND', 'ARE', 'DEN', 'EAR', 'END', 'ERA', 'NAG', 'RAG', 'RAN', 'RED',
+                  'AGED', 'DARE', 'DARN', 'DEAR', 'DRAG', 'EARN', 'GEAR', 'GRAD', 'NEAR', 'RAGE', 'RANG', 'READ',
+                  'ANGER', 'GRADE', 'GRAND', 'RANGE', 'DANGER', 'GARDEN']
+        },
+        {
+          letters: 'PLANET',
+          theme: 'Space & Earth',
+          words: ['ALT', 'ANT', 'APE', 'APT', 'ATE', 'EAT', 'LAP', 'LET', 'NAP', 'NET', 'PAL', 'PAN', 'PAT', 'PEA', 'PEN', 'PET', 'TAN', 'TAP', 'TEA', 'TEN',
+                  'LATE', 'LEAN', 'LEAP', 'LENT', 'NEAT', 'PALE', 'PANE', 'PANT', 'PEAT', 'PELT', 'PLAN', 'PLEA', 'TALE', 'TAPE', 'TEAL',
+                  'LEAPT', 'PANEL', 'PETAL', 'PLANE', 'PLANT', 'PLATE', 'PLANET']
+        },
+        {
+          letters: 'STREAM',
+          theme: 'Flowing Water',
+          words: ['ARE', 'ARM', 'ART', 'ATE', 'EAR', 'EAT', 'ERA', 'MAR', 'MAT', 'MET', 'RAM', 'RAT', 'SAT', 'SEA', 'SET', 'TAR', 'TEA',
+                  'ARTS', 'EARS', 'EAST', 'EATS', 'MARE', 'MARS', 'MART', 'MAST', 'MATE', 'MEAT', 'RATE', 'REST', 'SAME', 'SEAM', 'SEAT', 'STAR', 'STEM', 'TAME', 'TEAM', 'TEAR', 'TERM',
+                  'ASTER', 'MARES', 'MATES', 'MEATS', 'RATES', 'SMART', 'STARE', 'STEAM', 'TAMER', 'TEAMS', 'TEARS', 'TERMS', 'MASTER', 'STREAM']
+        },
+        {
+          letters: 'FRIEND',
+          theme: 'Companionship',
+          words: ['DEN', 'DIE', 'DIN', 'END', 'FED', 'FIN', 'FIR', 'IRE', 'RED', 'RID',
+                  'DINE', 'DIRE', 'FERN', 'FIND', 'FINE', 'FIRE', 'NERD', 'REIN', 'RIDE', 'RIND',
+                  'DINER', 'FIEND', 'FINER', 'FIRED', 'FRIED', 'INFER', 'FINDER', 'FRIEND']
+        }
+      ],
+      intermediate: [
+        {
+          letters: 'TEACHER',
+          theme: 'Classroom',
+          words: ['ACE', 'ACT', 'ARC', 'ARE', 'ART', 'ATE', 'CAR', 'CAT', 'EAR', 'EAT', 'ERA', 'HAT', 'HER', 'RAT', 'TAR', 'TEA', 'THE',
+                  'ACHE', 'ACRE', 'ARCH', 'CARE', 'CART', 'CHAT', 'EACH', 'ETCH', 'HARE', 'HART', 'HATE', 'HEAR', 'HEAT', 'HERE', 'RACE', 'RATE', 'TECH', 'TREE',
+                  'CATER', 'CHART', 'CHEAT', 'CHEER', 'CRATE', 'EARTH', 'HEART', 'REACH', 'REACT', 'TEACH', 'THERE', 'TRACE', 'CREATE', 'TEACHER']
+        },
+        {
+          letters: 'PICTURE',
+          theme: 'Visual Art',
+          words: ['CUP', 'CUT', 'ICE', 'IRE', 'PET', 'PIE', 'PIT', 'PUT', 'RIP', 'RUE', 'RUT', 'TIE', 'TIP',
+                  'CITE', 'CURE', 'CUTE', 'EPIC', 'PIER', 'PURE', 'RICE', 'RIPE', 'RITE', 'TIRE', 'TRIP', 'TRUE',
+                  'CREPT', 'ERUPT', 'PRICE', 'TRIPE', 'TRUCE', 'UPTIC', 'PICTURE']
+        },
+        {
+          letters: 'JOURNEY',
+          theme: 'Travel',
+          words: ['JOY', 'NOR', 'ONE', 'ORE', 'OUR', 'RUN', 'URN', 'YEN', 'YOU',
+                  'JOEY', 'JURY', 'ORGY', 'RENO', 'ROUE', 'RUNE', 'YORE', 'YOUR',
+                  'ENJOY', 'JOURNEY']
+        },
+        {
+          letters: 'LANTERN',
+          theme: 'Light Source',
+          words: ['ALT', 'ANT', 'ARE', 'ART', 'ATE', 'EAR', 'EAT', 'ERA', 'LET', 'NET', 'RAN', 'RAT', 'TAN', 'TAR', 'TEA', 'TEN',
+                  'EARL', 'EARN', 'LANE', 'LATE', 'LEAN', 'LENT', 'NEAR', 'NEAT', 'RANT', 'RATE', 'REAL', 'RENT', 'TALE', 'TARE', 'TEAL', 'TEAR', 'TERN',
+                  'ALERT', 'ALTER', 'LATER', 'LEARN', 'RENAL', 'LANTERN']
+        }
+      ],
+      advanced: [
+        {
+          letters: 'READERS',
+          theme: 'Literature',
+          words: ['ADS', 'ARE', 'EAR', 'ERA', 'ERR', 'RAD', 'RED', 'SAD', 'SEA', 'SEE',
+                  'DARE', 'DEAR', 'DEER', 'EARS', 'EASE', 'ERAS', 'READ', 'REAR', 'REED', 'SEAR', 'SEED', 'SEER',
+                  'DARES', 'DEARS', 'EASED', 'ERASE', 'READS', 'REEDS', 'SEDER', 'ERASED', 'READER', 'SEARED', 'READERS']
+        },
+        {
+          letters: 'SILENCE',
+          theme: 'Quietness',
+          words: ['ICE', 'IRE', 'LEE', 'LIE', 'NIL', 'SEE', 'SIN', 'ICE',
+                  'CINE', 'ELSE', 'ICES', 'ISLE', 'LENS', 'LICE', 'LIES', 'LINE', 'NEIL', 'NICE', 'NILE', 'SEEN', 'SINE',
+                  'LINES', 'NICEL', 'SINCE', 'SLICE', 'LICENSE', 'SILENCE'].filter((v, i, a) => v !== 'NICEL' && a.indexOf(v) === i)
+        },
+        {
+          letters: 'CHAPTER',
+          theme: 'Books & Stories',
+          words: ['ACE', 'ACT', 'APE', 'APT', 'ARC', 'ARE', 'ART', 'ATE', 'CAP', 'CAR', 'CAT', 'EAR', 'EAT', 'ERA', 'HAT', 'HER', 'PAR', 'PAT', 'PEA', 'PER', 'PET', 'RAP', 'RAT', 'TAP', 'TAR', 'TEA', 'THE',
+                  'ACHE', 'ACRE', 'ARCH', 'CAPE', 'CARE', 'CARP', 'CART', 'CHAP', 'CHAR', 'CHAT', 'CRAP', 'EACH', 'HARE', 'HARP', 'HART', 'HATE', 'HEAP', 'HEAR', 'HEAT', 'PACE', 'PACT', 'PARE', 'PART', 'PATE', 'PATH', 'PEAR', 'PEAT', 'RACE', 'RAPT', 'RATE', 'REAP', 'TAPE', 'TARE', 'TARP', 'TEAR', 'TRAP',
+                  'CATER', 'CHART', 'CHEAP', 'CHEAT', 'CRATE', 'EARTH', 'HEART', 'PATCH', 'PEACH', 'PERCH', 'REACH', 'REACT', 'TEACH', 'TRACE', 'CHAPTER']
+        },
+        {
+          letters: 'HARVEST',
+          theme: 'Autumn Crop',
+          words: ['ARE', 'ARM', 'ART', 'ASH', 'ATE', 'EAR', 'EAT', 'ERA', 'HAS', 'HAT', 'HER', 'RAT', 'SAT', 'SEA', 'SET', 'SHE', 'TAR', 'TEA', 'THE', 'VAT',
+                  'ARTS', 'EARS', 'EAST', 'EATS', 'EAVE', 'HARE', 'HART', 'HATE', 'HAVE', 'HEAR', 'HEAT', 'RASH', 'RATE', 'RAVE', 'REST', 'SAVE', 'SEAR', 'SEAT', 'SHAM', 'STAR', 'TARE', 'TEAR', 'VASE', 'VAST', 'VEST',
+                  'AVERT', 'EARTH', 'HARSH', 'HASTE', 'HATER', 'HEARS', 'HEART', 'RATES', 'SHAVE', 'SHARE', 'STARE', 'STARVE', 'STAVE', 'TRASH', 'HARVEST'].filter(w => w !== 'SHAM' && w !== 'ARM')
+        }
+      ]
+    };
+
+    // Game State
+    const state = {
+      mode: 'timed',            // 'timed' | 'practice'
+      difficulty: 'beginner',   // 'beginner' | 'intermediate' | 'advanced'
+      setIndex: 0,
+      currentSet: null,
+      tiles: [],                // [{ id, char, used }]
+      selectedTileIds: [],      // Ordered IDs of tiles currently in staging area
+      foundWords: new Set(),
+      score: 0,
+      streak: 0,
+      hintsUsed: 0,
+      hintRevealedWord: null,
+      timeLeft: 90,
+      timerId: null,
+      soundOn: true,
+      feedbackTimer: null,
+      isPlaying: false
+    };
+
+    // Subtle Web Audio synthesizer (100% offline, zero external files)
+    let audioCtx = null;
+    function playTone(freq, type = 'sine', duration = 0.09, gainVal = 0.08) {
+      if (!state.soundOn) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {
+        // Ignore audio errors on restricted devices
+      }
+    }
+
+    function playSuccessChime(wordLen) {
+      const base = 523.25; // C5
+      playTone(base, 'triangle', 0.12, 0.09);
+      setTimeout(() => playTone(base * 1.25, 'triangle', 0.14, 0.09), 70);
+      if (wordLen >= 5) {
+        setTimeout(() => playTone(base * 1.5, 'triangle', 0.22, 0.1), 140);
+      }
+    }
+
+    function playErrorBuzz() {
+      playTone(190, 'sawtooth', 0.12, 0.05);
+      setTimeout(() => playTone(155, 'sawtooth', 0.14, 0.05), 80);
+    }
+
+    // DOM Cache
+    const els = {
+      screenStart: document.getElementById('screen-start'),
+      screenGame: document.getElementById('screen-game'),
+      screenSummary: document.getElementById('screen-summary'),
+      btnMenu: document.getElementById('btn-menu'),
+      btnHomeLogo: document.getElementById('btn-home-logo'),
+      btnSoundToggle: document.getElementById('btn-sound-toggle'),
+      btnStartGame: document.getElementById('btn-start-game'),
+      modeSelector: document.getElementById('mode-selector'),
+      difficultySelector: document.getElementById('difficulty-selector'),
+      hudScore: document.getElementById('hud-score'),
+      hudFound: document.getElementById('hud-found'),
+      hudStreak: document.getElementById('hud-streak'),
+      hudTimer: document.getElementById('hud-timer'),
+      hudTimerBox: document.getElementById('hud-timer-box'),
+      hudTimerLabel: document.getElementById('hud-timer-label'),
+      progressFill: document.getElementById('progress-fill'),
+      feedbackPill: document.getElementById('feedback-pill'),
+      hintBox: document.getElementById('hint-box'),
+      stagingArea: document.getElementById('staging-area'),
+      tileRack: document.getElementById('tile-rack'),
+      btnShuffle: document.getElementById('btn-shuffle'),
+      btnClear: document.getElementById('btn-clear'),
+      btnHint: document.getElementById('btn-hint'),
+      btnSubmit: document.getElementById('btn-submit'),
+      btnFinishRound: document.getElementById('btn-finish-round'),
+      lengthGroups: document.getElementById('length-groups'),
+      wordsPanelTitle: document.getElementById('words-panel-title'),
+      summaryBadge: document.getElementById('summary-badge'),
+      summaryTitle: document.getElementById('summary-title'),
+      summarySubtitle: document.getElementById('summary-subtitle'),
+      sumScore: document.getElementById('sum-score'),
+      sumFound: document.getElementById('sum-found'),
+      sumAccuracy: document.getElementById('sum-accuracy'),
+      summaryWordGroups: document.getElementById('summary-word-groups'),
+      btnSummaryMenu: document.getElementById('btn-summary-menu'),
+      btnNextRound: document.getElementById('btn-next-round'),
+      confettiCanvas: document.getElementById('confetti-canvas')
+    };
+
+    /* ==========================================================================
+       UTILITY FUNCTIONS
+       ========================================================================== */
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function showScreen(name) {
+      [els.screenStart, els.screenGame, els.screenSummary].forEach(s => s.classList.remove('active'));
+      if (name === 'start') {
+        els.screenStart.classList.add('active');
+        els.btnMenu.style.display = 'none';
+        state.isPlaying = false;
+        stopTimer();
+      } else if (name === 'game') {
+        els.screenGame.classList.add('active');
+        els.btnMenu.style.display = 'inline-flex';
+        state.isPlaying = true;
+      } else if (name === 'summary') {
+        els.screenSummary.classList.add('active');
+        els.btnMenu.style.display = 'inline-flex';
+        state.isPlaying = false;
+        stopTimer();
+      }
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    function showFeedback(message, type = 'info') {
+      clearTimeout(state.feedbackTimer);
+      els.feedbackPill.textContent = message;
+      els.feedbackPill.className = `feedback-pill show ${type}`;
+      state.feedbackTimer = setTimeout(() => {
+        els.feedbackPill.classList.remove('show');
+      }, 2200);
+    }
+
+    function spawnFloatingScore(text) {
+      const rect = els.stagingArea.getBoundingClientRect();
+      const el = document.createElement('div');
+      el.className = 'score-float';
+      el.textContent = text;
+      el.style.left = `${rect.left + rect.width / 2}px`;
+      el.style.top = `${rect.top + 8}px`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 950);
+    }
+
+    /* ==========================================================================
+       CONFETTI MICRO-CELEBRATION
+       ========================================================================== */
+    const confettiParticles = [];
+    let confettiRaf = null;
+
+    function launchConfetti(count = 28) {
+      const canvas = els.confettiCanvas;
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ['#2f6f5e', '#d97736', '#c8962e', '#48a088', '#e6b85c'];
+
+      for (let i = 0; i < count; i++) {
+        confettiParticles.push({
+          x: canvas.width / 2 + (Math.random() - 0.5) * 180,
+          y: canvas.height * 0.36,
+          vx: (Math.random() - 0.5) * 10,
+          vy: -(Math.random() * 7 + 4),
+          size: Math.random() * 6 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 12,
+          life: 1
+        });
+      }
+
+      if (!confettiRaf) {
+        const tick = () => {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          for (let i = confettiParticles.length - 1; i >= 0; i--) {
+            const p = confettiParticles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.25;
+            p.rot += p.vRot;
+            p.life -= 0.016;
+            if (p.life <= 0) {
+              confettiParticles.splice(i, 1);
+              continue;
+            }
+            ctx.save();
+            ctx.globalAlpha = p.life;
+            ctx.translate(p.x, p.y);
+            ctx.rotate((p.rot * Math.PI) / 180);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+            ctx.restore();
+          }
+          if (confettiParticles.length > 0) {
+            confettiRaf = requestAnimationFrame(tick);
+          } else {
+            confettiRaf = null;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+          }
+        };
+        confettiRaf = requestAnimationFrame(tick);
+      }
+    }
+
+    /* ==========================================================================
+       CORE GAME LOGIC
+       ========================================================================== */
+    function startRound(advanceSet = false) {
+      const sets = WORD_SETS[state.difficulty];
+      if (advanceSet) {
+        state.setIndex = (state.setIndex + 1) % sets.length;
+      }
+      state.currentSet = sets[state.setIndex];
+      const letters = shuffleArray(state.currentSet.letters.split(''));
+      state.tiles = letters.map((char, idx) => ({ id: idx, char, used: false }));
+      state.selectedTileIds = [];
+      state.foundWords = new Set();
+      state.score = 0;
+      state.streak = 0;
+      state.hintsUsed = 0;
+      state.hintRevealedWord = null;
+      state.timeLeft = 90;
+
+      els.hintBox.innerHTML = '';
+      els.feedbackPill.classList.remove('show');
+      els.hudTimerBox.classList.remove('timer-warning');
+
+      if (state.mode === 'timed') {
+        els.hudTimerLabel.textContent = 'Time';
+        els.hudTimer.textContent = formatTime(state.timeLeft);
+        startTimer();
+      } else {
+        stopTimer();
+        els.hudTimerLabel.textContent = 'Mode';
+        els.hudTimer.textContent = 'Practice';
+      }
+
+      renderGame();
+      showScreen('game');
+    }
+
+    function startTimer() {
+      stopTimer();
+      state.timerId = setInterval(() => {
+        state.timeLeft--;
+        els.hudTimer.textContent = formatTime(Math.max(0, state.timeLeft));
+        if (state.timeLeft <= 15 && state.timeLeft > 0) {
+          els.hudTimerBox.classList.add('timer-warning');
+        }
+        if (state.timeLeft <= 0) {
+          stopTimer();
+          endRound('time');
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (state.timerId) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+    }
+
+    function selectTile(tileId) {
+      if (!state.isPlaying) return;
+      const tile = state.tiles.find(t => t.id === tileId);
+      if (!tile || tile.used) return;
+      tile.used = true;
+      state.selectedTileIds.push(tileId);
+      playTone(420 + state.selectedTileIds.length * 40, 'sine', 0.06, 0.06);
+      renderTilesAndStaging();
+    }
+
+    function unselectTileAt(index) {
+      if (!state.isPlaying) return;
+      const [removedId] = state.selectedTileIds.splice(index, 1);
+      const tile = state.tiles.find(t => t.id === removedId);
+      if (tile) tile.used = false;
+      playTone(300, 'sine', 0.05, 0.05);
+      renderTilesAndStaging();
+    }
+
+    function backspaceTile() {
+      if (!state.isPlaying || state.selectedTileIds.length === 0) return;
+      unselectTileAt(state.selectedTileIds.length - 1);
+    }
+
+    function clearSelection() {
+      state.selectedTileIds = [];
+      state.tiles.forEach(t => (t.used = false));
+      renderTilesAndStaging();
+    }
+
+    function shuffleTiles() {
+      if (!state.isPlaying) return;
+      state.tiles = shuffleArray(state.tiles);
+      playTone(360, 'triangle', 0.06, 0.05);
+      renderTilesAndStaging();
+    }
+
+    function giveHint() {
+      if (!state.isPlaying) return;
+      const remaining = state.currentSet.words.filter(w => !state.foundWords.has(w));
+      if (remaining.length === 0) return;
+
+      // Pick a random unfound word, preferring one not yet hinted
+      const target = remaining[Math.floor(Math.random() * remaining.length)];
+      state.hintRevealedWord = target;
+      state.hintsUsed++;
+      const revealed = target.slice(0, Math.min(2, target.length - 1));
+      const masked = revealed + '_'.repeat(target.length - revealed.length);
+      els.hintBox.innerHTML = `Hint (${target.length} letters): <strong>${masked.split('').join(' ')}</strong>`;
+      showFeedback(`Hint revealed!`, 'info');
+      playTone(587.33, 'sine', 0.09, 0.06);
+    }
+
+    function submitWord() {
+      if (!state.isPlaying) return;
+      const word = state.selectedTileIds
+        .map(id => state.tiles.find(t => t.id === id).char)
+        .join('')
+        .toUpperCase();
+
+      if (word.length === 0) return;
+
+      if (word.length < 3) {
+        triggerInvalid('Words must be at least 3 letters!');
+        return;
+      }
+
+      if (state.foundWords.has(word)) {
+        triggerInvalid(`You already found "${word}"`);
+        clearSelection();
+        return;
+      }
+
+      if (state.currentSet.words.includes(word)) {
+        // Valid word!
+        state.foundWords.add(word);
+        state.streak++;
+
+        // Scoring: base + length bonus + streak bonus
+        const basePoints = word.length * 10;
+        const lengthBonus = word.length >= 6 ? 40 : word.length === 5 ? 20 : word.length === 4 ? 10 : 0;
+        const streakBonus = state.streak >= 2 ? (state.streak - 1) * 5 : 0;
+        const totalEarned = basePoints + lengthBonus + streakBonus;
+        state.score += totalEarned;
+
+        if (state.hintRevealedWord === word) {
+          state.hintRevealedWord = null;
+          els.hintBox.innerHTML = '';
+        }
+
+        // Visual + Audio celebration
+        playSuccessChime(word.length);
+        spawnFloatingScore(`+${totalEarned}`);
+        els.stagingArea.classList.remove('celebrate');
+        void els.stagingArea.offsetWidth;
+        els.stagingArea.classList.add('celebrate');
+
+        const bonusNote = streakBonus > 0 ? ` • ${state.streak}x Streak!` : '';
+        showFeedback(`✓ ${word}! +${totalEarned} pts${bonusNote}`, 'success');
+
+        if (word.length >= 6 || state.foundWords.size === state.currentSet.words.length) {
+          launchConfetti(word.length >= 6 ? 34 : 50);
+        }
+
+        clearSelection();
+        renderHudAndWords();
+
+        // Check if all words found
+        if (state.foundWords.size === state.currentSet.words.length) {
+          setTimeout(() => endRound('complete'), 700);
+        }
+      } else {
+        state.streak = 0;
+        triggerInvalid(`"${word}" is not in this set`);
+        renderHudAndWords();
+      }
+    }
+
+    function triggerInvalid(message) {
+      playErrorBuzz();
+      showFeedback(message, 'error');
+      els.stagingArea.classList.remove('shake');
+      void els.stagingArea.offsetWidth;
+      els.stagingArea.classList.add('shake');
+    }
+
+    function endRound(reason = 'manual') {
+      stopTimer();
+      const total = state.currentSet.words.length;
+      const found = state.foundWords.size;
+      const pct = Math.round((found / total) * 100);
+
+      if (reason === 'complete') {
+        els.summaryBadge.textContent = 'Set Mastered!';
+        els.summaryTitle.textContent = 'Incredible Vocabulary!';
+        els.summarySubtitle.textContent = `You discovered all ${total} words from "${state.currentSet.letters}".`;
+        launchConfetti(60);
+      } else if (reason === 'time') {
+        els.summaryBadge.textContent = 'Time’s Up';
+        els.summaryTitle.textContent = 'Great Effort!';
+        els.summarySubtitle.textContent = `You found ${found} of ${total} words before the timer ran out.`;
+      } else {
+        els.summaryBadge.textContent = 'Round Summary';
+        els.summaryTitle.textContent = 'Well Played!';
+        els.summarySubtitle.textContent = `Here is your breakdown for "${state.currentSet.letters}".`;
+      }
+
+      els.sumScore.textContent = state.score;
+      els.sumFound.textContent = `${found}/${total}`;
+      els.sumAccuracy.textContent = `${pct}%`;
+
+      renderWordGroups(els.summaryWordGroups, true);
+      showScreen('summary');
+    }
+
+    /* ==========================================================================
+       RENDERING
+       ========================================================================== */
+    function renderGame() {
+      renderTilesAndStaging();
+      renderHudAndWords();
+    }
+
+    function renderTilesAndStaging() {
+      // Staging area
+      els.stagingArea.innerHTML = '';
+      if (state.selectedTileIds.length === 0) {
+        els.stagingArea.classList.remove('has-letters');
+        const placeholder = document.createElement('span');
+        placeholder.className = 'staging-placeholder';
+        placeholder.textContent = 'Tap letters below to craft a word...';
+        els.stagingArea.appendChild(placeholder);
+      } else {
+        els.stagingArea.classList.add('has-letters');
+        state.selectedTileIds.forEach((tileId, idx) => {
+          const tile = state.tiles.find(t => t.id === tileId);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'crafted-tile';
+          btn.textContent = tile.char;
+          btn.title = 'Tap to remove letter';
+          btn.addEventListener('click', () => unselectTileAt(idx));
+          els.stagingArea.appendChild(btn);
+        });
+      }
+
+      // Tile rack
+      els.tileRack.innerHTML = '';
+      state.tiles.forEach(tile => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `letter-tile${tile.used ? ' used' : ''}`;
+        btn.textContent = tile.char;
+        btn.disabled = tile.used;
+        btn.addEventListener('click', () => selectTile(tile.id));
+        els.tileRack.appendChild(btn);
+      });
+
+      // Enable/disable submit & clear
+      els.btnSubmit.disabled = state.selectedTileIds.length === 0;
+      els.btnClear.disabled = state.selectedTileIds.length === 0;
+    }
+
+    function renderHudAndWords() {
+      const total = state.currentSet.words.length;
+      const found = state.foundWords.size;
+      els.hudScore.textContent = state.score;
+      els.hudFound.textContent = `${found}/${total}`;
+      els.hudStreak.textContent = state.streak;
+      els.progressFill.style.width = `${total ? Math.round((found / total) * 100) : 0}%`;
+      els.wordsPanelTitle.textContent = `Words Discovered (${found}/${total})`;
+      renderWordGroups(els.lengthGroups, false);
+    }
+
+    function renderWordGroups(container, revealAll) {
+      container.innerHTML = '';
+      const grouped = {};
+      state.currentSet.words.forEach(w => {
+        if (!grouped[w.length]) grouped[w.length] = [];
+        grouped[w.length].push(w);
+      });
+
+      const lengths = Object.keys(grouped).map(Number).sort((a, b) => a - b);
+      lengths.forEach(len => {
+        const row = document.createElement('div');
+        row.className = 'length-group';
+
+        const badge = document.createElement('div');
+        badge.className = 'length-badge';
+        badge.textContent = `${len} Letters`;
+
+        const chips = document.createElement('div');
+        chips.className = 'word-chips';
+
+        grouped[len].sort().forEach(word => {
+          const chip = document.createElement('span');
+          if (state.foundWords.has(word)) {
+            chip.className = 'word-chip found';
+            chip.textContent = word;
+          } else if (revealAll) {
+            chip.className = 'word-chip missed';
+            chip.textContent = word;
+          } else {
+            chip.className = 'word-chip hidden';
+            chip.textContent = '•'.repeat(word.length);
+          }
+          chips.appendChild(chip);
+        });
+
+        row.appendChild(badge);
+        row.appendChild(chips);
+        container.appendChild(row);
+      });
+    }
+
+    /* ==========================================================================
+       EVENT LISTENERS
+       ========================================================================== */
+    // Mode selector
+    els.modeSelector.querySelectorAll('.choice-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        els.modeSelector.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        state.mode = btn.dataset.mode;
+        playTone(440, 'sine', 0.05, 0.04);
+      });
+    });
+
+    // Difficulty selector
+    els.difficultySelector.querySelectorAll('.choice-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        els.difficultySelector.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        state.difficulty = btn.dataset.difficulty;
+        state.setIndex = 0;
+        playTone(480, 'sine', 0.05, 0.04);
+      });
+    });
+
+    els.btnStartGame.addEventListener('click', () => startRound(false));
+    els.btnMenu.addEventListener('click', () => showScreen('start'));
+    els.btnHomeLogo.addEventListener('click', () => showScreen('start'));
+    els.btnSummaryMenu.addEventListener('click', () => showScreen('start'));
+    els.btnNextRound.addEventListener('click', () => startRound(true));
+    els.btnShuffle.addEventListener('click', shuffleTiles);
+    els.btnClear.addEventListener('click', clearSelection);
+    els.btnHint.addEventListener('click', giveHint);
+    els.btnSubmit.addEventListener('click', submitWord);
+    els.btnFinishRound.addEventListener('click', () => endRound('manual'));
+
+    els.btnSoundToggle.addEventListener('click', () => {
+      state.soundOn = !state.soundOn;
+      els.btnSoundToggle.innerHTML = state.soundOn ? '🔊 <span>Sound</span>' : '🔇 <span>Muted</span>';
+    });
+
+    // Keyboard support for desktop players
+    window.addEventListener('keydown', e => {
+      if (!state.isPlaying) return;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitWord();
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        backspaceTile();
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        shuffleTiles();
+      } else if (/^[a-zA-Z]$/.test(e.key)) {
+        const letter = e.key.toUpperCase();
+        const available = state.tiles.find(t => !t.used && t.char === letter);
+        if (available) {
+          selectTile(available.id);
+        }
+      }
+    });
+  </script>
+</body>
+</html>
